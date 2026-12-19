@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Cloud-synced Campus Rush player progress, wallet balances, unlocked customization items, and active rider loadout.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Current campus coin balance."
+        },
+        "revivalKeys": {
+          "type": "integer",
+          "description": "Current revival key balance."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest run score achieved."
+        },
+        "bestTimeSeconds": {
+          "type": "number",
+          "description": "Fastest story-mode completion time in seconds."
+        },
+        "highestZoneReached": {
+          "type": "integer",
+          "description": "Index of the furthest zone reached (0..3)."
+        },
+        "completedJourneys": {
+          "type": "integer",
+          "description": "Number of completed journeys to Gyan Ganga College of Excellence."
+        },
+        "bestStars": {
+          "type": "integer",
+          "description": "Best star rating earned (0..3)."
+        },
+        "unlockedIds": {
+          "type": "array",
+          "description": "Bounded list of unlocked customization option IDs."
+        },
+        "riderId": {
+          "type": "string",
+          "description": "Equipped rider option ID."
+        },
+        "helmetId": {
+          "type": "string",
+          "description": "Equipped helmet option ID."
+        },
+        "outfitId": {
+          "type": "string",
+          "description": "Equipped outfit option ID."
+        },
+        "bagId": {
+          "type": "string",
+          "description": "Equipped bag option ID."
+        },
+        "bikeId": {
+          "type": "string",
+          "description": "Equipped bike option ID."
+        },
+        "paintId": {
+          "type": "string",
+          "description": "Equipped paint option ID."
+        },
+        "hornId": {
+          "type": "string",
+          "description": "Equipped horn option ID."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether game audio effects are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "coins",
+        "revivalKeys",
+        "bestScore",
+        "bestTimeSeconds",
+        "highestZoneReached",
+        "completedJourneys",
+        "bestStars",
+        "unlockedIds",
+        "riderId",
+        "helmetId",
+        "outfitId",
+        "bagId",
+        "bikeId",
+        "paintId",
+        "hornId",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentLedgerEntry": {
+      "title": "PaymentLedgerEntry",
+      "description": "Immutable demo key-pack ledger record scoped to the authenticated player.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "timestampLabel": {
+          "type": "string",
+          "description": "Human-readable timestamp label for display."
+        },
+        "packLabel": {
+          "type": "string",
+          "description": "Label of the purchased key pack."
+        },
+        "keysAdded": {
+          "type": "integer",
+          "description": "Number of revival keys credited."
+        },
+        "grossAmountInr": {
+          "type": "number",
+          "description": "Gross INR amount."
+        },
+        "taxableBaseInr": {
+          "type": "number",
+          "description": "Taxable base amount in INR."
+        },
+        "gstInr": {
+          "type": "number",
+          "description": "GST amount in INR."
+        },
+        "gatewayFeeInr": {
+          "type": "number",
+          "description": "Estimated gateway fee in INR."
+        },
+        "netPayoutInr": {
+          "type": "number",
+          "description": "Estimated net payout in INR."
+        },
+        "utrRef": {
+          "type": "string",
+          "description": "UTR reference or DEMO tag."
+        },
+        "status": {
+          "type": "string",
+          "description": "Verification status label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "timestampLabel",
+        "packLabel",
+        "keysAdded",
+        "grossAmountInr",
+        "taxableBaseInr",
+        "gstInr",
+        "gatewayFeeInr",
+        "netPayoutInr",
+        "utrRef",
+        "status",
+        "createdAt"
+      ]
+    },
+    "RunRecord": {
+      "title": "RunRecord",
+      "description": "Immutable summary of a completed or crashed Campus Rush run.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["STORY_TO_COLLEGE", "ENDLESS_RUSH"],
+          "description": "Game mode played."
+        },
+        "distanceMeters": {
+          "type": "integer",
+          "description": "Distance travelled in meters."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final run score."
+        },
+        "coinsCollected": {
+          "type": "integer",
+          "description": "Coins collected during the run."
+        },
+        "timeSeconds": {
+          "type": "number",
+          "description": "Run duration in seconds."
+        },
+        "zoneReached": {
+          "type": "string",
+          "enum": ["HOME_COLONY", "BAZAAR_TRAFFIC", "POLICE_CHECKPOST", "GYAN_GANGA_AVENUE"],
+          "description": "Furthest zone reached in the run."
+        },
+        "victory": {
+          "type": "boolean",
+          "description": "Whether the player reached the college gate."
+        },
+        "grade": {
+          "type": "string",
+          "description": "Run grade label."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Stars earned (0..3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "distanceMeters",
+        "score",
+        "coinsCollected",
+        "timeSeconds",
+        "zoneReached",
+        "victory",
+        "grade",
+        "stars",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "Private player progress document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/payment_ledger/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentLedgerEntry"
+      },
+      "description": "Immutable key-pack ledger entries belonging to the authenticated player."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": {
+        "$ref": "#/entities/RunRecord"
+      },
+      "description": "Immutable run history records belonging to the authenticated player."
+    }
+  }
+}

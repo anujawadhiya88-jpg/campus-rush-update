@@ -1,0 +1,188 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isValidOptionId(val) {
+      return val is string && val.size() >= 1 && val.size() <= 64;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+             data.coins is int && data.coins >= 0 && data.coins <= 100000000 &&
+             data.revivalKeys is int && data.revivalKeys >= 0 && data.revivalKeys <= 100000 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             data.bestTimeSeconds is number && data.bestTimeSeconds >= 0 && data.bestTimeSeconds <= 86400 &&
+             data.highestZoneReached is int && data.highestZoneReached >= 0 && data.highestZoneReached <= 10 &&
+             data.completedJourneys is int && data.completedJourneys >= 0 && data.completedJourneys <= 1000000 &&
+             data.bestStars is int && data.bestStars >= 0 && data.bestStars <= 3 &&
+             data.unlockedIds is list && data.unlockedIds.size() <= 100 &&
+             (data.unlockedIds.size() == 0 || data.unlockedIds[0] is string) &&
+             isValidOptionId(data.riderId) &&
+             isValidOptionId(data.helmetId) &&
+             isValidOptionId(data.outfitId) &&
+             isValidOptionId(data.bagId) &&
+             isValidOptionId(data.bikeId) &&
+             isValidOptionId(data.paintId) &&
+             isValidOptionId(data.hornId) &&
+             data.soundEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentLedgerEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+             data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 64 &&
+             data.packLabel is string && data.packLabel.size() >= 1 && data.packLabel.size() <= 64 &&
+             data.keysAdded is int && data.keysAdded >= 1 && data.keysAdded <= 1000 &&
+             data.grossAmountInr is number && data.grossAmountInr >= 0 && data.grossAmountInr <= 100000 &&
+             data.taxableBaseInr is number && data.taxableBaseInr >= 0 && data.taxableBaseInr <= 100000 &&
+             data.gstInr is number && data.gstInr >= 0 && data.gstInr <= 100000 &&
+             data.gatewayFeeInr is number && data.gatewayFeeInr >= 0 && data.gatewayFeeInr <= 100000 &&
+             data.netPayoutInr is number && data.netPayoutInr >= 0 && data.netPayoutInr <= 100000 &&
+             data.utrRef is string && data.utrRef.size() >= 1 && data.utrRef.size() <= 32 &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRunRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId == request.auth.uid &&
+             data.mode in ['STORY_TO_COLLEGE', 'ENDLESS_RUSH'] &&
+             data.distanceMeters is int && data.distanceMeters >= 0 && data.distanceMeters <= 1000000 &&
+             data.score is int && data.score >= 0 && data.score <= 100000000 &&
+             data.coinsCollected is int && data.coinsCollected >= 0 && data.coinsCollected <= 1000000 &&
+             data.timeSeconds is number && data.timeSeconds >= 0 && data.timeSeconds <= 86400 &&
+             data.zoneReached in ['HOME_COLONY', 'BAZAAR_TRAFFIC', 'POLICE_CHECKPOST', 'GYAN_GANGA_AVENUE'] &&
+             data.victory is bool &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 8 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'coins', 'revivalKeys', 'bestScore', 'bestTimeSeconds',
+                         'highestZoneReached', 'completedJourneys', 'bestStars', 'unlockedIds',
+                         'riderId', 'helmetId', 'outfitId', 'bagId', 'bikeId', 'paintId', 'hornId',
+                         'soundEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'coins', 'revivalKeys', 'bestScore', 'bestTimeSeconds',
+                         'highestZoneReached', 'completedJourneys', 'bestStars', 'unlockedIds',
+                         'riderId', 'helmetId', 'outfitId', 'bagId', 'bikeId', 'paintId', 'hornId',
+                         'soundEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProgress(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidUserProgress(incoming()) &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Record run summary progress
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'coins', 'bestScore', 'bestTimeSeconds', 'highestZoneReached',
+                           'completedJourneys', 'bestStars', 'updatedAt'
+                         ]) ||
+                         // Action: Save loadout or unlock item
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'coins', 'unlockedIds', 'riderId', 'helmetId', 'outfitId',
+                           'bagId', 'bikeId', 'paintId', 'hornId', 'updatedAt'
+                         ]) ||
+                         // Action: Toggle sound preference
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'soundEnabled', 'updatedAt'
+                         ]) ||
+                         // Action: Buy, exchange, or spend revival keys
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'coins', 'revivalKeys', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      // Immutable key-pack ledger subcollection
+      match /payment_ledger/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'timestampLabel', 'packLabel', 'keysAdded',
+                           'grossAmountInr', 'taxableBaseInr', 'gstInr', 'gatewayFeeInr',
+                           'netPayoutInr', 'utrRef', 'status', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'timestampLabel', 'packLabel', 'keysAdded',
+                           'grossAmountInr', 'taxableBaseInr', 'gstInr', 'gatewayFeeInr',
+                           'netPayoutInr', 'utrRef', 'status', 'createdAt'
+                         ]) &&
+                         isValidPaymentLedgerEntry(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      // Immutable run history subcollection
+      match /runs/{runId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(runId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'mode', 'distanceMeters', 'score', 'coinsCollected',
+                           'timeSeconds', 'zoneReached', 'victory', 'grade', 'stars', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'mode', 'distanceMeters', 'score', 'coinsCollected',
+                           'timeSeconds', 'zoneReached', 'victory', 'grade', 'stars', 'createdAt'
+                         ]) &&
+                         isValidRunRecord(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+    }
+  }
+}
